@@ -8,19 +8,25 @@ jobs:
       matrix:
         pyver_os:
           - ver: '3.8'
-            os: ubuntu-latest
+            os: ubuntu-24.04
           - ver: '3.9'
-            os: ubuntu-latest
+            os: ubuntu-24.04
           - ver: '3.10'
             os: ubuntu-latest
           - ver: '3.11'
             os: ubuntu-latest
+          - ver: '3.13'
+            os: ubuntu-latest
+          - ver: '3.14'
+            os: ubuntu-latest
     runs-on: ${{ matrix.pyver_os.os }}
     steps:
       - name: checkout PR
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.pyver_os.ver }}
       - name: Install platform dependencies, python, tox
@@ -31,4 +37,9 @@ jobs:
       - name: Run tox tests
         run: |
           set -euxo pipefail
-          tox
+          # only run black on the latest python version (currently 3.14)
+          tox_env="flake8,pylint,pytest,shellcheck"
+          if [ "${{ matrix.pyver_os.ver }}" = "3.14" ]; then
+            tox_env="${tox_env},black"
+          fi
+          tox -e "$tox_env"
